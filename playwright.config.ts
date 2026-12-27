@@ -14,7 +14,7 @@ export default defineConfig({
     command: 'npm run preview -- --host 127.0.0.1 --port 4173 --strictPort --bypass-lock',
     url: 'http://127.0.0.1:4173',
   },
-  projects: [360, 390, 768, 1440].map(width => ({
+  projects: [360, 390, 768, 1024, 1440].map(width => ({
     name: String(width),
     use: { viewport: {width, height: width === 768 ? 1024 : width === 1440 ? 900 : width === 360 ? 800 : 844}, hasTouch: width < 1024 },
   })),

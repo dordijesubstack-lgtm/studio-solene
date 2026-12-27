@@ -164,15 +164,23 @@ h2 + p { margin-top: 30px }
 
 /* Lookbook */
 .lookbook { border-top: var(--hairline); padding-top: 7vw }
-.collection { display: grid; grid-template-columns: 1.7fr 1fr; column-gap: 6vw; row-gap: 4vw; margin-top: 4.5vw; align-items: start }
-.collection figure:first-child { grid-row: span 2 }
-.collection figure:nth-child(2) { margin-top: -10vw; margin-left: 3vw }
-.collection figure:last-child { margin-right: 5vw }
-.collection figure:nth-child(2) img { aspect-ratio: 4/5; object-position: center 65% }
+.collection-heading { display: flex; justify-content: space-between; align-items: end; gap: 32px }
+.collection-heading p { max-width: 24em; margin: 0 0 4px; font-size: 14px; line-height: 1.6; color: var(--cocoa); text-wrap: balance }
+.collection { display: grid; gap: clamp(54px, 5vw, 90px) 6%; margin-top: clamp(40px, 4.5vw, 80px) }
+@media (min-width: 741px) {
+  .collection { grid-template-columns: 39fr 10fr 39fr; align-items: center }
+  .collection figure:nth-child(4n+1), .collection figure:nth-child(4n) { grid-column: span 2 }
+  .collection figure:nth-child(2) img { aspect-ratio: 4/5 }
+  .collection figure:nth-child(3) { align-self: start }
+  .collection figure:nth-child(3) img { aspect-ratio: 6/5 }
+  .collection figure:nth-child(4) { margin-top: 4vw }
+}
 .collection button:not(.line) { position: relative; display: block; width: 100%; overflow: hidden }
 .collection img { transition: transform .6s }
 .collection .expand { position: absolute; right: 20px; bottom: 20px; background: var(--bone); border-radius: 50%; width: 44px; height: 44px; text-align: center; font: 300 28px/42px 'Manrope Variable', sans-serif }
 figcaption { display: flex; gap: 15px; align-items: baseline; margin-top: 20px }
+figcaption span { display: inline-flex; align-items: center; gap: 15px }
+figcaption span::after { content: ''; width: 32px; height: 1px; background: var(--taupe) }
 .collection .line { margin-top: 22px }
 .invitation { text-align: center; padding-inline: var(--gutter) }
 .invitation .label { justify-content: center }
@@ -219,7 +227,7 @@ dialog[open] { animation: appear .25s ease-out }
 .choice .minutes { margin-right: 12px }
 .booking .button { margin-top: 30px }
 .gallery { background: var(--espresso); color: var(--bone); width: min(1100px, 90vw) }
-.gallery img { height: min(67dvh, 82vw); object-fit: contain }
+.gallery img { height: min(67dvh, 82vw, 92dvh - 145px); object-fit: contain }
 .gallery .close { color: var(--espresso) }
 .gallery-controls { padding: 22px 32px; display: flex; align-items: center; gap: 36px }
 .gallery-controls > div:first-child { flex: 1 }
@@ -235,7 +243,9 @@ dialog[open] { animation: appear .25s ease-out }
   nav a:hover::after, .language button:hover::after { transform: scaleX(1) }
   .round:hover { background: var(--espresso); color: var(--bone) }
   .slide-bar .round:hover, .gallery .arrows .round:hover { background: var(--bone); color: var(--espresso) }
-  .collection button:hover img { transform: scale(1.035) }
+  @media (prefers-reduced-motion: no-preference) {
+    .collection button:hover img { transform: scale(1.035) }
+  }
 }
 @media (min-width: 1800px) {
   .hero { min-height: 51vw }
@@ -254,7 +264,7 @@ dialog[open] { animation: appear .25s ease-out }
   .hero { min-height: clamp(610px, calc(100svh - var(--header)), 65vw) }
   .interior > div { padding: 6vw }
   .services, .faq { gap: 5vw; grid-template-columns: .75fr 1.25fr }
-  .service { grid-template-columns: 1fr 58px 80px 20px }
+  .service { grid-template-columns: 1fr 58px minmax(80px, max-content) 20px }
   .ritual .wrap, .founder { gap: 0 5vw }
 }
 @media (max-width: 1023px) {
@@ -351,14 +361,16 @@ dialog[open] { animation: appear .25s ease-out }
   .ritual li { gap: 18px }
   .founder img { max-height: 110vw; object-position: center 25% }
   .founder .prose { max-width: none }
-  .collection { grid-template-columns: 1fr 1fr; gap: 38px 16px; margin-top: 32px }
-  .collection figure:first-child { grid-column: span 2 }
-  .collection figure:nth-child(2), .collection figure:last-child { margin: 0 }
-  .collection figure:last-child { padding-top: 44px }
-  .collection figure:last-child img { aspect-ratio: 1 }
+  .collection-heading { display: block }
+  .collection-heading p { margin-top: 16px; font-size: 13px }
+  .collection { gap: 44px; margin-top: 32px }
+  .collection figure:nth-child(4n+2) { margin-left: 12% }
+  .collection figure:nth-child(4n+3) { margin-right: 8% }
+  .collection figure:nth-child(3) img { aspect-ratio: 5/4 }
   .collection .expand { width: 32px; height: 32px; line-height: 30px; font-size: 22px; right: 10px; bottom: 10px }
   figcaption { font-size: 22px; margin-top: 12px; gap: 8px }
-  figcaption span { font-size: 16px }
+  figcaption span { font-size: 16px; gap: 8px }
+  figcaption span::after { width: 22px }
   .collection .line { margin-top: 10px }
   .invitation p { max-width: 24em; margin-inline: auto }
   summary { font-size: 16px }
@@ -377,7 +389,7 @@ dialog[open] { animation: appear .25s ease-out }
   .choice .service-name { font-size: 24px }
   .choice img { aspect-ratio: .8 }
   .gallery { width: 100%; max-width: 100% }
-  .gallery img { height: min(62dvh, 110vw) }
+  .gallery img { height: min(62dvh, 94vw, 92dvh - 210px) }
   .gallery-controls { display: grid; grid-template-columns: 1fr auto; gap: 20px 12px; padding: 20px }
   .gallery-controls h2 { font-size: 26px }
   .gallery-controls .button { grid-column: span 2 }

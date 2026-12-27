@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { copy, gallery, pictures, sections, slides, treatments } from '../src/content'
+import { copy, formatPrice, gallery, pictures, sections, slides, studio, treatments, type Lang } from '../src/content'
 
 const errors = new WeakMap<Page, string[]>()
 test.beforeEach(async ({ page }) => {
@@ -21,8 +21,28 @@ async function fit(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 }
 
+async function checkMetadata(page: Page, lang: Lang) {
+  const title = [studio.name, copy[lang].nail, studio.city[lang]].join(' — ')
+  await expect(page.locator('html')).toHaveAttribute('lang', lang === 'sr' ? 'sr-Latn' : 'en')
+  await expect(page).toHaveTitle(title)
+  await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', 'noindex, nofollow')
+  expect(studio.description[lang]).not.toEqual(copy[lang].noBooking)
+  for (const selector of ['name="description"', 'property="og:description"', 'name="twitter:description"']) {
+    await expect(page.locator('meta[' + selector + ']')).toHaveAttribute('content', studio.description[lang])
+  }
+  for (const selector of ['property="og:title"', 'name="twitter:title"']) {
+    await expect(page.locator('meta[' + selector + ']')).toHaveAttribute('content', title)
+  }
+}
+
 test('languages, persistence, local images, demo restrictions and FAQ', async ({ page }) => {
-  await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', /noindex/)
+  // Check the English response that crawlers receive before React runs.
+  const html = await (await page.request.get('/')).text()
+  expect(html).toContain('<title>' + await page.title() + '</title>')
+  expect(html).toContain('<meta name="description" content="' + studio.description.en + '"')
+  for (const selector of ['property="og:image"', 'name="twitter:image"']) {
+    await expect(page.locator('meta[' + selector + ']')).toHaveAttribute('content', 'https://studio-solene1.vercel.app/images/signature-look.webp')
+  }
   expect(await (await page.request.get('/robots.txt')).text()).toContain('Disallow: /')
   await expect(page.locator('form, input, textarea, iframe')).toHaveCount(0)
   const links = await page.locator('a').evaluateAll(list => list.map(a => a.getAttribute('href')!))
@@ -32,16 +52,20 @@ test('languages, persistence, local images, demo restrictions and FAQ', async ({
   for (const lang of ['en', 'sr'] as const) {
     if (lang === 'sr') {
       await page.locator('header button[lang=sr-Latn]').click()
+      await checkMetadata(page, lang)
       await page.reload()
       await expect(page.locator('html')).toHaveAttribute('lang', 'sr-Latn')
       await expect(page.locator('h1')).toHaveText('Ritual u svakom detalju.')
     }
+    await checkMetadata(page, lang)
     await fit(page)
     for (const [name, image] of Object.entries(pictures)) {
       const img = page.locator('img[src="/images/' + name + '.webp"]').first()
       await img.scrollIntoViewIfNeeded()
       await expect(img).toHaveAttribute('alt', image.alt[lang])
-      await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(image.size[0])
+      await expect(img).toHaveAttribute('width', String(image.size[0]))
+      await expect(img).toHaveAttribute('height', String(image.size[1]))
+      await expect.poll(() => img.evaluate((el: HTMLImageElement) => [el.naturalWidth, el.naturalHeight])).toEqual(image.size)
     }
     for (const [question, answer] of copy[lang].faq) {
       await page.getByText(question, {exact:true}).click()
@@ -50,7 +74,9 @@ test('languages, persistence, local images, demo restrictions and FAQ', async ({
     await fit(page)
   }
   await page.locator('footer button[lang=en]').click()
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await checkMetadata(page, 'en')
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await expect(page.locator('footer')).toBeInViewport({ ratio: 0.99 })
 })
 
 test('sticky anchors, mobile menu, skip link and hero controls', async ({ page }) => {
@@ -106,13 +132,16 @@ test('all reservations stay in the preview and retain the selected service', asy
       await modal.locator('.button').click()
       await expect(modal).toHaveCount(0)
     }
+    await expect(page.locator('#services .caption').first()).toHaveText(copy[lang].sample)
     for (const [i, service] of treatments.entries()) {
       const row = page.locator('.service').nth(i)
+      const price = formatPrice(service.price, lang)
+      await expect(row.locator('.price')).toHaveText(price)
       await row.click()
       await expect(modal).toHaveAccessibleName(copy[lang].preview)
       await expect(modal).toContainText(service.name[lang])
       await expect(modal).toContainText(service.minutes + ' min')
-      await expect(modal).toContainText('RSD')
+      await expect(modal.locator('.price')).toHaveText(price)
       await expect(modal.locator('.close')).toBeFocused()
       await page.keyboard.press('Escape')
       await expect(row).toBeFocused()
@@ -120,27 +149,56 @@ test('all reservations stay in the preview and retain the selected service', asy
   }
 })
 
-test('gallery mouse and keyboard, focus restoration and look selection', async ({ page }) => {
+test('all looks in both languages, keyboard, controls and demo handoff', async ({ page }) => {
   const dialog = page.getByRole('dialog')
-  for (const [i, name] of gallery.entries()) {
-    const tile = page.locator('figure button:not(.line)').nth(i)
-    await tile.click()
-    await expect(dialog.locator('img')).toHaveAttribute('alt', pictures[name].alt.en)
-    await page.keyboard.press('ArrowLeft')
-    await expect(dialog.locator('h2')).toHaveText(pictures[gallery[(i+2)%3]].title.en)
-    await page.keyboard.press('ArrowRight')
-    await dialog.locator('.right').click()
-    const next = pictures[gallery[(i+1)%3]]
-    await expect(dialog.locator('h2')).toHaveText(next.title.en)
-    await dialog.locator('.button').click()
-    await expect(dialog).toContainText(next.title.en)
-    await expect(dialog).toContainText(copy.en.demoText)
-    await dialog.locator('.close').click()
-    await expect(tile).toBeFocused()
+  const entries = page.locator('#lookbook figure')
+  const pad = (n: number) => String(n).padStart(2, '0')
+  expect([...gallery].sort()).toEqual(['bronze-arc', 'espresso-gloss', 'pearl-flow', 'signature-look'])
+  await expect(entries).toHaveCount(gallery.length)
+  await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto')
+  for (const lang of ['en', 'sr'] as const) {
+    if (lang === 'sr') await page.locator('header button[lang=sr-Latn]').click()
+    await expect(page.locator('.collection-heading p')).toHaveText(copy[lang].galleryNote)
+    for (const [i, name] of gallery.entries()) {
+      const figure = entries.nth(i)
+      const tile = figure.locator('button:not(.line)')
+      const { title, alt } = pictures[name]
+      const src = '/images/' + name + '.webp'
+      await expect(figure.locator('figcaption')).toHaveText(pad(i + 1) + title[lang])
+      await expect(tile).toHaveAccessibleName(copy[lang].open + ' — ' + title[lang])
+      await expect(tile.locator('img')).toHaveAttribute('src', src)
+      await expect(tile.locator('img')).toHaveAttribute('alt', alt[lang])
+      await expect(tile.locator('img')).toHaveCSS('transition-duration', '0s')
+      await tile.click()
+      await expect(dialog).toHaveAccessibleName(copy[lang].galleryLabel)
+      await expect(dialog).toHaveCSS('animation-name', 'none')
+      await expect(dialog.locator('img')).toHaveAttribute('alt', alt[lang])
+      await expect(dialog.locator('.gallery-controls span')).toHaveText(pad(i + 1) + ' / ' + pad(gallery.length))
+      await expect(dialog.locator('h2')).toHaveText(title[lang])
+      await page.keyboard.press('ArrowLeft')
+      const prev = gallery[(i + gallery.length - 1) % gallery.length]
+      await expect(dialog.locator('h2')).toHaveText(pictures[prev].title[lang])
+      await page.keyboard.press('ArrowRight')
+      await expect(dialog.locator('h2')).toHaveText(title[lang])
+      await dialog.getByRole('button', { name: copy[lang].next }).click()
+      const next = gallery[(i + 1) % gallery.length]
+      await expect(dialog.locator('h2')).toHaveText(pictures[next].title[lang])
+      await dialog.getByRole('button', { name: copy[lang].prev }).click()
+      await expect(dialog.locator('img')).toHaveAttribute('src', src)
+      await expect(dialog.locator('.button')).toBeInViewport({ ratio: 0.99 })
+      await dialog.getByRole('button', { name: copy[lang].galleryBook }).click()
+      await expect(dialog).toHaveAccessibleName(copy[lang].preview)
+      await expect(dialog.locator('.choice')).toHaveText(title[lang])
+      await expect(dialog.locator('img')).toHaveAttribute('src', src)
+      await expect(dialog).toContainText(copy[lang].demoText)
+      await dialog.locator('.close').click()
+      await expect(tile).toBeFocused()
+    }
+    await entries.first().locator('button').first().click()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await fit(page)
   }
-  await page.locator('figure button').first().click()
-  await page.keyboard.press('Escape')
-  await expect(dialog).toHaveCount(0)
 })
 
 test('automated accessibility checks for page, lightbox and preview', async ({ page }) => {

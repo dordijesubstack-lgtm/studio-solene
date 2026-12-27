@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { copy, gallery, groups, pictures, slides, studio, treatments, type Lang, type Picture, type Treatment } from './content'
+import { copy, formatPrice, gallery, groups, pictures, slides, studio, treatments, type Lang, type Picture, type Treatment } from './content'
 import { Arrow, Arrows, Brand, Context, Heading, Image, Language, Modal, Navigation, Reserve, Stamp, number, useStudio, type Panel } from './ui'
 import './style.css'
 
@@ -82,11 +82,10 @@ function Story() {
 
 function Details({ service }: { service: Treatment }) {
   const { lang } = useStudio()
-  const cost = service.price.toLocaleString(lang === 'sr' ? 'sr-Latn-RS' : 'en-US')
   return <>
     <span className="service-name">{service.name[lang]}</span>
     <span className="minutes">{service.minutes} min</span>
-    <span className="price">{cost} RSD</span>
+    <span className="price">{formatPrice(service.price, lang)}</span>
   </>
 }
 
@@ -140,7 +139,10 @@ function Lookbook() {
   return <>
     <section id="lookbook" className="lookbook wrap space">
       <p className="label">{t.collection}</p>
-      <Heading parts={t.gallery}/>
+      <div className="collection-heading">
+        <Heading parts={t.gallery}/>
+        {studio.demo && <p>{t.galleryNote}</p>}
+      </div>
       <div className="collection">
         {gallery.map((name, index) => <figure key={name}>
           <button aria-label={t.open + ' — ' + pictures[name].title[lang]} aria-haspopup="dialog"
@@ -248,7 +250,10 @@ function App() {
   useEffect(() => {
     document.documentElement.lang = lang === 'sr' ? 'sr-Latn' : 'en'
     document.title = [studio.name, copy[lang].nail, studio.city[lang]].join(' — ')
-    document.querySelector('meta[name="description"]')?.setAttribute('content', copy[lang].noBooking)
+    document.querySelectorAll<HTMLMetaElement>('meta[name="description"], meta[property="og:description"], meta[name="twitter:description"]')
+      .forEach(meta => { meta.content = studio.description[lang] })
+    document.querySelectorAll<HTMLMetaElement>('meta[property="og:title"], meta[name="twitter:title"]')
+      .forEach(meta => { meta.content = document.title })
     try { localStorage.setItem('solene-language', lang) } catch { /* Storage is optional. */ }
   }, [lang])
 

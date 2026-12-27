@@ -6,6 +6,11 @@ export const studio = {
   name: 'Studio Solène',
   city: tr('Belgrade', 'Beograd'),
   country: tr('Serbia', 'Srbija'),
+  currency: 'RSD',
+  description: tr(
+    'Explore Studio Solène, a fictional nail studio in Belgrade. Meet Mila, discover the manicure ritual and browse the lookbook.',
+    'Zavirite u Studio Solène, izmišljeni studio za nokte u Beogradu. Upoznajte Milu, otkrijte ritual manikira i pogledajte galeriju.',
+  ),
   bookingProviderUrl: null as string | null,
   demo: true,
   samplePrices: true,
@@ -17,6 +22,15 @@ export const studio = {
     { days: tr('Saturday', 'Subota'), time: '10:00 – 16:00' },
     { days: tr('Sunday & Monday', 'Nedelja i ponedeljak'), time: tr('Closed', 'Zatvoreno') },
   ],
+}
+
+export function formatPrice(amount: number, lang: Lang, currency = studio.currency) {
+  return new Intl.NumberFormat(lang === 'sr' ? 'sr-Latn-RS' : 'en-US', {
+    style: 'currency',
+    currency,
+    currencyDisplay: 'code',
+    minimumFractionDigits: 0,
+  }).format(amount)
 }
 
 export const sections = ['story', 'services', 'ritual', 'lookbook', 'visit'] as const
@@ -47,6 +61,21 @@ export const pictures = {
     title: tr('The fine line', 'Tanka linija'),
     alt: tr('Glossy nude manicure with a single curved line and a tiny gold accent', 'Sjajni manikir u prirodnom tonu sa tankom zakrivljenom linijom i sitnim zlatnim detaljem'),
   },
+  'bronze-arc': {
+    size: [1400, 933],
+    title: tr('Bronze Arc', 'Bronzana linija'),
+    alt: tr('Glossy nude nails with refined bronze curved-line accents against warm stone', 'Sjajni nokti u prirodnoj nijansi sa tankim bronzanim linijama na toplom kamenu'),
+  },
+  'pearl-flow': {
+    size: [1400, 933],
+    title: tr('Pearl Flow', 'Biserne linije'),
+    alt: tr('Soft almond nails with delicate pearl-toned waves against ivory fabric', 'Nokti bademastog oblika sa nežnim bisernim linijama uz tkaninu boje slonovače'),
+  },
+  'espresso-gloss': {
+    size: [1312, 1199],
+    title: tr('Espresso Gloss', 'Espreso sjaj'),
+    alt: tr('Deep espresso-brown glossy almond nails photographed beside cream knitwear', 'Sjajni nokti bademastog oblika u tamnoj nijansi espresa uz krem pleteninu'),
+  },
   'ritual-detail': {
     size: [1536, 1024],
     title: tr('A drop of oil', 'Kap ulja'),
@@ -55,7 +84,7 @@ export const pictures = {
 } as const
 export type Picture = keyof typeof pictures
 export const slides: Picture[] = ['hero', 'signature-look', 'studio']
-export const gallery: Picture[] = ['signature-look', 'hero', 'ritual-detail']
+export const gallery: Picture[] = ['signature-look', 'espresso-gloss', 'bronze-arc', 'pearl-flow']
 
 export const groups = [
   tr('Manicure & structure', 'Manikir i oblikovanje'),
@@ -105,6 +134,7 @@ const en = {
   ],
   fictional: 'Mila is a fictional founder. Her story and illustrated portrait were created for this portfolio.',
   gallery: ['The', 'lookbook.'], collection: 'Selected details', galleryLabel: 'Lookbook viewer', galleryBook: 'Reserve this look',
+  galleryNote: 'Manicure concepts created with AI for this fictional studio.',
   invitation: 'Reservations', invite: ['A moment', 'of your own.'],
   inviteText: 'Explore a visit to Solène, from the first shape to the last drop of oil.',
   preview: 'Booking preview', demo: 'Demo only',
@@ -154,6 +184,7 @@ const sr: typeof en = {
   ],
   fictional: 'Mila je izmišljena osnivačica. Njena priča i ilustrovani portret stvoreni su za ovaj portfolio.',
   gallery: ['Naša', 'galerija.'], collection: 'Odabrani detalji', galleryLabel: 'Pregled galerije', galleryBook: 'Zakaži ovaj stil',
+  galleryNote: 'Ideje za manikir osmišljene uz pomoć veštačke inteligencije za ovaj izmišljeni studio.',
   invitation: 'Zakazivanje', invite: ['Trenutak', 'za sebe.'],
   inviteText: 'Zavirite u studio Solène, od prvog poteza turpije do poslednje kapi ulja.',
   preview: 'Pregled zakazivanja', demo: 'Samo demonstracija',
